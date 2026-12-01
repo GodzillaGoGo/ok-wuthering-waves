@@ -1,0 +1,8 @@
+{
+  "description": "Recorded target visibility frames, using the production has_target detector on one task instance. These frames are curated fixtures, not a recorded timed combat run.",
+  "frames": [
+    {"timestamp_ms": 0, "image": "ok_templates/25.png", "expected": false},
+    {"timestamp_ms": 100, "image": "tests/images/in_combat.png", "expected": true},
+    {"timestamp_ms": 200, "image": "ok_templates/25.png", "expected": false}
+  ]
+}

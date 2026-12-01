@@ -1,0 +1,41 @@
+"""Custom team discovery, import, and zero-intrusion runtime routing."""
+
+from .loader import (
+    ACTIVE_TEAMS_FILE,
+    CUSTOM_TEAM_FOLDER,
+    TEAM_MANIFEST_FILE,
+    apply_team_char_classes,
+    clear_team_cache,
+    get_custom_team_root,
+    get_team_key,
+    install_team_router,
+    is_team_router_enabled,
+    list_imported_teams,
+    load_team_classes,
+    normalize_team,
+    reload_live_tasks,
+    resolve_active_team_folder,
+    resolve_char_name,
+    set_active_team,
+    set_team_router_enabled,
+)
+
+__all__ = [
+    "ACTIVE_TEAMS_FILE",
+    "CUSTOM_TEAM_FOLDER",
+    "TEAM_MANIFEST_FILE",
+    "apply_team_char_classes",
+    "clear_team_cache",
+    "get_custom_team_root",
+    "get_team_key",
+    "install_team_router",
+    "is_team_router_enabled",
+    "list_imported_teams",
+    "load_team_classes",
+    "normalize_team",
+    "reload_live_tasks",
+    "resolve_active_team_folder",
+    "resolve_char_name",
+    "set_active_team",
+    "set_team_router_enabled",
+]
