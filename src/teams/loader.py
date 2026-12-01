@@ -11,6 +11,7 @@ import ast
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -27,6 +28,7 @@ logger = Logger.get_logger(__name__)
 
 CUSTOM_TEAM_FOLDER = "custom_teams"
 TEAM_MANIFEST_FILE = "team.json"
+AXIS_SPEC_FILE = "axis_spec.toml"
 ACTIVE_TEAMS_FILE = "active_teams.json"
 SYNTHETIC_ROOT_PKG = "_ok_ww_custom_teams"
 
@@ -39,6 +41,12 @@ CHARACTER_ALIASES = {
     "shorekeeper": "ShoreKeeper",
     "havocrover": "Rover",
     "yangyang: xuanling": "YangYangSp",
+    "yangyangsp": "YangYangSp",
+    "yangyang_sp": "YangYangSp",
+    "秧秧·玄翎": "YangYangSp",
+    "秧秧·玄灵": "YangYangSp",
+    "千咲": "Chisa",
+    "穗穗": "Suisui",
 }
 
 _TEAM_CLASS_CACHE: dict[tuple[str, str], dict[str, type[BaseChar]]] = {}
@@ -221,6 +229,7 @@ def inspect_team_folder(folder: Path) -> dict | None:
         manifest.get("enabled", True) is not False
         and str(manifest.get("code_mode", "import")).casefold() != "builtin"
     )
+    spec_path = folder / AXIS_SPEC_FILE
 
     return {
         "folder": folder,
@@ -234,6 +243,7 @@ def inspect_team_folder(folder: Path) -> dict | None:
         "enabled": enabled,
         "role_files": {k: str(v) for k, v in role_files.items()},
         "helper_files": helper_files,
+        "spec_file": str(spec_path) if spec_path.is_file() else None,
         "builtin_fallback_roles": [r for r in team_tuple if r not in role_files and r in classes],
     }
 
@@ -300,18 +310,24 @@ def resolve_active_team_folder(members: Iterable, root: str | Path | None = None
 
 def _folder_fingerprint(folder: Path) -> str:
     digest = hashlib.sha256()
-    files = sorted(
-        [*folder.glob("*.py"), *( [folder / TEAM_MANIFEST_FILE] if (folder / TEAM_MANIFEST_FILE).is_file() else [] )],
-        key=lambda p: p.name,
-    )
-    for path in files:
+    files = {}
+    for directory, subdirs, filenames in os.walk(folder):
+        subdirs[:] = [name for name in subdirs if name != "__pycache__" and not name.startswith(".")]
+        parent = Path(directory)
+        for name in filenames:
+            path = parent / name
+            if path.suffix in {".py", ".toml"} or path == folder / TEAM_MANIFEST_FILE:
+                files[path.relative_to(folder).as_posix()] = path
+
+    for relative_path, path in sorted(files.items()):
         try:
-            digest.update(path.name.encode("utf-8"))
-            digest.update(b"\0")
-            digest.update(path.read_bytes())
-            digest.update(b"\0")
+            content = path.read_bytes()
         except OSError:
             continue
+        digest.update(relative_path.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(content)
+        digest.update(b"\0")
     return digest.hexdigest()[:12]
 
 

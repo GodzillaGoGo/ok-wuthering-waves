@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import permutations
 import json
 from pathlib import Path
 import tempfile
@@ -24,6 +25,7 @@ from src.teams.loader import (
     get_team_key,
     install_team_router,
     list_imported_teams,
+    load_team_classes,
     normalize_team,
     resolve_char_name,
     set_active_team,
@@ -33,10 +35,70 @@ from tools.import_team import import_team_source, remove_imported_team
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+FRAMEWORK_ROLES = ("YangYangSp", "Chisa", "Suisui")
+FRAMEWORK_AXIS = """\
+schema_version = 1
+spec_version = "1.0"
+team = ["秧秧·玄翎", "千咲", "穗穗"]
+locked = true
+
+[[opener]]
+id = "opening"
+actor = "YangYangSp"
+actions = ["E"]
+next_actor = "Chisa"
+handoff = "short_swap"
+
+[[loop]]
+id = "chisa"
+actor = "Chisa"
+actions = ["E"]
+next_actor = "Suisui"
+handoff = "short_swap"
+
+[[loop]]
+id = "suisui"
+actor = "Suisui"
+actions = ["E"]
+next_actor = "YangYangSp"
+handoff = "short_swap"
+
+[[loop]]
+id = "yangyang"
+actor = "YangYangSp"
+actions = ["E"]
+next_actor = "Chisa"
+handoff = "short_swap"
+"""
+
+
+def _write_framework_team(folder, manifest, axis=FRAMEWORK_AXIS):
+    folder.mkdir()
+    (folder / "team.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (folder / "axis_spec.toml").write_text(axis, encoding="utf-8")
+    helpers = folder / "helpers"
+    helpers.mkdir()
+    (helpers / "__init__.py").write_text(
+        "from pathlib import Path\n"
+        "from src.teams.framework import load_axis_spec\n"
+        "SPEC = load_axis_spec(Path(__file__).parents[1] / 'axis_spec.toml')\n",
+        encoding="utf-8",
+    )
+    for role in FRAMEWORK_ROLES:
+        (folder / f"{role}.py").write_text(
+            f"from src.char.{role} import {role} as BuiltinRole\n"
+            "from src.teams.framework.role_adapter import AxisRoleMixin\n"
+            "from .helpers import SPEC\n"
+            f"class {role}(AxisRoleMixin, BuiltinRole):\n"
+            "    axis_spec = SPEC\n",
+            encoding="utf-8",
+        )
+
 
 class FakeTask:
     def __init__(self):
         self.chars = [None, None, None]
+        self.char_config = {}
         self.info = {}
         self.combat_start = 0
 
@@ -74,6 +136,10 @@ class TestTeamImporterAndRouter(unittest.TestCase):
         self.assertEqual(resolve_char_name("Buling"), "Douling")
         self.assertEqual(resolve_char_name("Sigrika"), "Xigelika")
         self.assertEqual(resolve_char_name("Lynae"), "Linnai")
+        for alias in ("yangyangsp", "yangyang_sp", "秧秧·玄翎", "秧秧·玄灵"):
+            self.assertEqual(resolve_char_name(alias), "YangYangSp")
+        self.assertEqual(resolve_char_name("千咲"), "Chisa")
+        self.assertEqual(resolve_char_name("穗穗"), "Suisui")
         self.assertEqual(
             normalize_team(["Zhezhi", "Shorekeeper", "Carlotta"]),
             ("Carlotta", "ShoreKeeper", "Zhezhi"),
@@ -91,6 +157,8 @@ class TestTeamImporterAndRouter(unittest.TestCase):
             target = Path(res["target_dir"])
             self.assertTrue((target / "axis.py").is_file())
             self.assertTrue((target / "hud.py").is_file())
+            self.assertFalse(res["has_axis_spec"])
+            self.assertIsNone(list_imported_teams(root=root)[0]["spec_file"])
 
             # Reversed slot order in game: Zhezhi (1), ShoreKeeper (2), Carlotta (3)
             task = FakeTask()
@@ -119,6 +187,101 @@ class TestTeamImporterAndRouter(unittest.TestCase):
             self.assertIs(type(task.chars[0]), BuiltinZhezhi)
             self.assertIs(type(task.chars[1]), BuiltinShoreKeeper)
             self.assertIs(type(task.chars[2]), BuiltinCarlotta)
+
+    def test_framework_team_import_routes_all_slot_orders_and_reloads_toml(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            root = Path(tmp) / "custom_teams"
+            _write_framework_team(source, {"team": ["穗穗", "yangyang_sp", "千咲"], "version": ""})
+            for name in ("__pycache__", ".backups", "_private"):
+                ignored = source / "helpers" / name
+                ignored.mkdir()
+                (ignored / "broken.py").write_text("class :", encoding="utf-8")
+            (source / "helpers" / "options.toml").write_text("enabled = true\n", encoding="utf-8")
+
+            result = import_team_source(source, root=root)
+            target = Path(result["target_dir"])
+            spec_path = target / "axis_spec.toml"
+            self.assertTrue(result["has_axis_spec"])
+            self.assertEqual(result["version"], "1.0")
+            self.assertEqual(list_imported_teams(root=root)[0]["spec_file"], str(spec_path))
+            self.assertEqual(spec_path.read_bytes(), (source / spec_path.name).read_bytes())
+            self.assertTrue((target / "helpers" / "options.toml").is_file())
+            for name in (".backups", "_private"):
+                self.assertFalse((target / "helpers" / name).exists())
+
+            labels = (Labels.yangyang_sp, Labels.char_chisa, Labels.char_suisui)
+            tasks = []
+            for order in permutations(labels):
+                with self.subTest(order=order):
+                    task = FakeTask()
+                    builtins = tuple(map(type, _make_builtin_party(task, order)))
+                    apply_team_char_classes(task, root=root)
+                    for index, (char, builtin) in enumerate(zip(task.chars, builtins)):
+                        self.assertIsNot(type(char), builtin)
+                        self.assertIsInstance(char, builtin)
+                        self.assertEqual(char.index, index)
+                        self.assertEqual(char.axis_spec.spec_version, "1.0")
+                    tasks.append(task)
+
+            original = load_team_classes(FRAMEWORK_ROLES, target)
+            spec_path.write_text(FRAMEWORK_AXIS.replace('"1.0"', '"1.1"'), encoding="utf-8")
+            reloaded = load_team_classes(FRAMEWORK_ROLES, target)
+            for role, cls in reloaded.items():
+                self.assertIsNot(cls, original[role])
+                self.assertEqual(cls.axis_spec.spec_version, "1.1")
+            for task in tasks:
+                apply_team_char_classes(task, root=root)
+                for char in task.chars:
+                    self.assertIs(type(char), reloaded[type(char).__name__])
+
+    def test_framework_import_rejects_discontinuous_loop(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            root = Path(tmp) / "custom_teams"
+            invalid_axis = FRAMEWORK_AXIS.removesuffix(
+                'next_actor = "Chisa"\nhandoff = "short_swap"\n'
+            ) + 'next_actor = "Suisui"\nhandoff = "short_swap"\n'
+            _write_framework_team(source, {"team": FRAMEWORK_ROLES}, invalid_axis)
+            with self.assertRaisesRegex(ValueError, r"axis_spec\.toml.*discontinuous handoff"):
+                import_team_source(source, root=root)
+            self.assertFalse(root.exists())
+
+    def test_framework_import_rejects_manifest_team_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            root = Path(tmp) / "custom_teams"
+            _write_framework_team(source, {"team": ["Carlotta", "Chisa", "Suisui"]})
+            with self.assertRaisesRegex(ValueError, r"axis_spec\.toml.*does not match team\.json"):
+                import_team_source(source, root=root)
+            self.assertFalse(root.exists())
+
+    def test_framework_import_infers_team_from_spec(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            root = Path(tmp) / "custom_teams"
+            _write_framework_team(source, {"version": "release"})
+            # With just one role file, legacy filename inference cannot supply the roster.
+            for role in ("Chisa", "Suisui"):
+                (source / f"{role}.py").unlink()
+            result = import_team_source(source, root=root)
+            self.assertEqual(result["team"], ["Chisa", "Suisui", "YangYangSp"])
+            self.assertEqual(result["version"], "release")
+            self.assertEqual(list_imported_teams(root=root)[0]["builtin_fallback_roles"], ["Chisa", "Suisui"])
+
+    def test_import_checks_nested_helper_python_syntax(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            root = Path(tmp) / "custom_teams"
+            _write_framework_team(source, {"team": FRAMEWORK_ROLES})
+            nested = source / "helpers" / "nested"
+            nested.mkdir()
+            invalid = nested / "broken.py"
+            invalid.write_text("class :", encoding="utf-8")
+            with self.assertRaises(SyntaxError) as error:
+                import_team_source(source, root=root)
+            self.assertEqual(error.exception.filename, str(invalid))
+            self.assertFalse(root.exists())
 
     def test_import_zip_variants_backup_and_partial_role_fallback(self):
         with tempfile.TemporaryDirectory() as tmp:

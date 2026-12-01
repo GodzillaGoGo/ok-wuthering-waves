@@ -19,6 +19,7 @@ import argparse
 import ast
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -31,6 +32,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.teams.loader import (  # noqa: E402
+    AXIS_SPEC_FILE,
     TEAM_MANIFEST_FILE,
     clear_team_cache,
     get_builtin_char_classes,
@@ -103,11 +105,41 @@ def _validate_and_stage(source_dir: Path, staging_dir: Path) -> tuple[tuple[str,
     if not py_files:
         raise ValueError(f"No Python files found in {source_dir}")
 
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    for directory, subdirs, filenames in os.walk(source_dir):
+        subdirs[:] = [name for name in subdirs if not name.startswith((".", "_"))]
+        parent = Path(directory)
+        for name in filenames:
+            path = parent / name
+            if path.suffix == ".py" and parent != source_dir:
+                ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+            elif path.suffix != ".toml":
+                continue
+            target = staging_dir / path.relative_to(source_dir)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
+
+    spec = None
+    spec_path = staging_dir / AXIS_SPEC_FILE
+    if spec_path.is_file():
+        from src.teams.framework.spec import load_axis_spec
+
+        try:
+            spec = load_axis_spec(spec_path, resolve_names=True)
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Invalid {source_dir / AXIS_SPEC_FILE}: {exc}") from exc
+        if not manifest.get("version"):
+            manifest["version"] = spec.spec_version
+
     raw_team = manifest.get("team")
     if isinstance(raw_team, str) and raw_team.strip():
         members = [p.strip() for p in raw_team.split(",") if p.strip()]
     elif isinstance(raw_team, list) and raw_team:
         members = [str(p).strip() for p in raw_team if str(p).strip()]
+    elif spec is not None:
+        if raw_team and not isinstance(raw_team, str):
+            raise ValueError("team.json 'team' must be a comma-separated string or a list")
+        members = spec.team
     else:
         inferred = []
         for p in py_files:
@@ -120,9 +152,10 @@ def _validate_and_stage(source_dir: Path, staging_dir: Path) -> tuple[tuple[str,
         members = inferred
 
     team_tuple = normalize_team(members)
+    if spec is not None and normalize_team(spec.team) != team_tuple:
+        raise ValueError(f"{AXIS_SPEC_FILE} team {spec.team} does not match team.json team {team_tuple}")
     builtin_classes = get_builtin_char_classes()
 
-    staging_dir.mkdir(parents=True, exist_ok=True)
     matched_roles: list[str] = []
 
     for py_path in py_files:
@@ -198,7 +231,7 @@ def import_team_source(
     if not source_path.exists():
         raise FileNotFoundError(f"Team source does not exist: {source_path}")
 
-    team_root = get_custom_team_root(root=root or (REPO_ROOT / "configs" / "custom_teams"), create=True)
+    team_root = get_custom_team_root(root=root or (REPO_ROOT / "configs" / "custom_teams"))
 
     with tempfile.TemporaryDirectory(prefix="ok_ww_team_import_") as tmp_str:
         tmp_path = Path(tmp_str)
@@ -242,6 +275,7 @@ def import_team_source(
         "target_dir": str(target_dir.resolve()),
         "name": manifest.get("name", ""),
         "version": manifest.get("version", ""),
+        "has_axis_spec": (target_dir / AXIS_SPEC_FILE).is_file(),
         "active": activate,
         "backup_dir": str(backup_dir.resolve()) if backup_dir else None,
     }
