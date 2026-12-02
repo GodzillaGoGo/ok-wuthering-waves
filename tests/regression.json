@@ -1,14 +1,14 @@
 {
   "suites": {
-    "baseline": ["TestRegressionInfrastructure.py", "TestTeamImporterAndRouter.py", "TestTeamFramework.py", "TestScoutTeamRefs.py"],
+    "baseline": ["TestRegressionInfrastructure.py", "TestTeamImporterAndRouter.py", "TestTeamFramework.py", "TestScoutTeamRefs.py", "TestYqsAxis.py"],
     "vision": ["TestChar.py", "TestCombatCheck.py", "TestOCR.py", "TestCon.py", "TestForte.py", "TestCD.py", "TestFeatureSet.py"],
     "replay": ["TestTaskReplay.py"]
   },
   "stdlib_tests": ["TestRegressionInfrastructure.py"],
   "changes": [
     {"pattern": "src/char/*", "tests": ["TestChar.py", "TestCombatCheck.py", "TestCon.py", "TestForte.py"]},
-    {"pattern": "src/teams/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py"]},
-    {"pattern": "src/teams/**/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py"]},
+    {"pattern": "src/teams/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py", "TestYqsAxis.py"]},
+    {"pattern": "src/teams/**/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py", "TestYqsAxis.py"]},
     {"pattern": "src/task/*", "tests": ["TestBaseCombatTask.py", "TestAutoCombatTask.py", "TestFarmEchoPickup.py", "TestTaskReplay.py"]},
     {"pattern": "src/combat/*", "tests": ["TestCombatCheck.py", "TestTaskReplay.py"]},
     {"pattern": "src/*Yolo*", "tests": ["TestEcho.py", "TestFarmEchoPickup.py"]},

@@ -1,0 +1,98 @@
+schema_version = 1
+spec_version = "1.0"
+locked = true
+team = ["YangYangSp", "Chisa", "Suisui"]
+source = "BV1QD3D68E27 (25s rotation screenshot at 02:20)"
+
+[recovery_policy]
+liberation_low_energy = { action = "topup_normal", max_seconds = 5.0, preserve_order = true }
+outro_missing_concerto = { action = "topup_normal", max_seconds = 3.0, preserve_order = true }
+on_stage_timeout = { action = "abort_and_report" }
+
+[[opener]]
+id = "o1_yangyang_e"
+actor = "YangYangSp"
+actions = ["E"]
+next_actor = "Suisui"
+handoff = "short_swap"
+timing_budget_s = [0.4, 2.2]
+
+[[opener]]
+id = "o2_suisui_3ae"
+actor = "Suisui"
+actions = ["3A", "E"]
+next_actor = "Chisa"
+handoff = "short_swap"
+timing_budget_s = [1.2, 4.2]
+
+[[opener]]
+id = "o3_chisa_er2a"
+actor = "Chisa"
+actions = ["E", "R", "2A"]
+next_actor = "Suisui"
+handoff = "short_swap"
+timing_budget_s = [4.0, 9.5]
+
+[[opener]]
+id = "o4_suisui_4aqr"
+actor = "Suisui"
+actions = ["4A", "Q", "R"]
+next_actor = "Chisa"
+handoff = "outro"
+timing_budget_s = [5.0, 11.0]
+
+[[opener]]
+id = "o5_chisa_burst"
+actor = "Chisa"
+actions = ["Q", "DODGE", "ENHANCED_E", "CHAINSAW_HOLD"]
+next_actor = "YangYangSp"
+handoff = "outro"
+timing_budget_s = [4.0, 10.0]
+
+[[opener]]
+id = "o6_yangyang_burst"
+actor = "YangYangSp"
+actions = ["4A", "ENHANCED_E", "CANG_HEAVY", "Q", "R", "ENHANCED_E", "YU_HEAVY", "PLUNGE_A", "3A"]
+next_actor = "Suisui"
+handoff = "outro"
+timing_budget_s = [12.0, 25.0]
+
+[[loop]]
+id = "l1_suisui_e"
+actor = "Suisui"
+actions = ["E"]
+next_actor = "Chisa"
+handoff = "short_swap"
+timing_budget_s = [0.6, 3.0]
+
+[[loop]]
+id = "l2_chisa_era"
+actor = "Chisa"
+actions = ["E", "R", "A"]
+next_actor = "Suisui"
+handoff = "short_swap"
+timing_budget_s = [3.5, 8.5]
+
+[[loop]]
+id = "l3_suisui_4aqr"
+actor = "Suisui"
+actions = ["4A", "Q", "R"]
+next_actor = "Chisa"
+handoff = "outro"
+timing_budget_s = [5.0, 11.0]
+
+[[loop]]
+id = "l4_chisa_burst"
+actor = "Chisa"
+actions = ["Q", "DODGE", "2A", "ENHANCED_E", "CHAINSAW_HOLD"]
+next_actor = "YangYangSp"
+handoff = "outro"
+timing_budget_s = [4.5, 11.0]
+
+[[loop]]
+id = "l5_yangyang_burst"
+actor = "YangYangSp"
+actions = ["4A", "ENHANCED_E", "CANG_HEAVY", "Q", "R", "ENHANCED_E", "YU_HEAVY", "PLUNGE_A", "3A"]
+next_actor = "Suisui"
+handoff = "outro"
+timing_budget_s = [12.0, 25.0]
