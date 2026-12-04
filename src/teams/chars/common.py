@@ -7,7 +7,7 @@ from math import isfinite
 from time import time
 from typing import Callable
 
-from ..framework.engine import ActionResult, AxisIO, HandoffResult
+from ..framework.engine import MODE_BOUNDED_RECOVERY, ActionResult, AxisIO, HandoffResult
 from ..framework.telemetry import sample_hud_state
 
 
@@ -184,17 +184,36 @@ class LiveAxisIO(AxisIO):
             return self._failed_handoff("handoff source or target not confirmed")
         if current is target:
             return HandoffResult(True) if mode == "short_swap" else self._failed_handoff("outro needs a different slot")
+        recovery_used = None
+        if mode == "outro" and engine_mode == MODE_BOUNDED_RECOVERY and not self._full_con(current):
+            recovery_key = "outro_missing_concerto"
+            rule = recovery_policy.get(recovery_key)
+            if rule and rule.get("action") == "topup_normal" and rule.get("preserve_order") is True:
+                budget = rule.get("max_seconds")
+                if type(budget) in (float, int) and isfinite(budget) and budget > 0:
+                    recovery_used = recovery_key
+                    self._topup_concerto(current, budget)
         switched, full_con = self._switch_to(target, current)
         if not switched:
-            return self._failed_handoff("target slot not confirmed")
+            return self._failed_handoff("target slot not confirmed", recovery_used=recovery_used)
         if mode == "outro" and not full_con:
-            return self._failed_handoff("switched to target; full concerto not confirmed")
+            return self._failed_handoff("switched to target; full concerto not confirmed", recovery_used=recovery_used)
         if mode == "short_swap" and full_con:
             return self._failed_handoff("switched with full concerto on a short_swap", outro_confirmed=True)
-        return HandoffResult(True, outro_confirmed=full_con)
+        return HandoffResult(True, outro_confirmed=full_con, recovery_used=recovery_used)
 
-    def _failed_handoff(self, reason, *, outro_confirmed=False):
-        return HandoffResult(False, outro_confirmed, reason, frame=getattr(self.task, "frame", None))
+    def _topup_concerto(self, current, budget):
+        deadline = self.now() + budget
+        while self._observed_char() is current and not self._full_con(current):
+            remaining = deadline - self.now()
+            if remaining <= 0:
+                break
+            current.click()
+            current.sleep(min(0.1, remaining))
+
+    def _failed_handoff(self, reason, *, outro_confirmed=False, recovery_used=None):
+        return HandoffResult(False, outro_confirmed, reason, recovery_used=recovery_used,
+                             frame=getattr(self.task, "frame", None))
 
     def sample_state(self, actor):
         char = self._find(actor)
