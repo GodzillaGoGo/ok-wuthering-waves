@@ -1,13 +1,14 @@
 {
   "suites": {
-    "baseline": ["TestRegressionInfrastructure.py", "TestTeamImporterAndRouter.py", "TestTeamFramework.py", "TestScoutTeamRefs.py", "TestYqsAxis.py", "TestYqs2Yu1Cang.py"],
+    "baseline": ["TestRegressionInfrastructure.py", "TestTeamImporterAndRouter.py", "TestTeamFramework.py", "TestScoutTeamRefs.py", "TestYqsAxis.py", "TestYqs2Yu1Cang.py", "TestFls4R22Ju.py"],
     "vision": ["TestChar.py", "TestCombatCheck.py", "TestOCR.py", "TestCon.py", "TestForte.py", "TestCD.py", "TestFeatureSet.py"],
     "replay": ["TestTaskReplay.py"]
   },
   "stdlib_tests": ["TestRegressionInfrastructure.py"],
   "changes": [
     {"pattern": "src/teams/yqs_2yu1cang/*", "tests": ["TestYqs2Yu1Cang.py"]},
-    {"pattern": "tools/bench_custom_team.py", "tests": ["TestYqs2Yu1Cang.py"]},
+    {"pattern": "src/teams/fls_4r22ju/*", "tests": ["TestFls4R22Ju.py"]},
+    {"pattern": "tools/bench_custom_team.py", "tests": ["TestYqs2Yu1Cang.py", "TestFls4R22Ju.py"]},
     {"pattern": "src/char/*", "tests": ["TestChar.py", "TestCombatCheck.py", "TestCon.py", "TestForte.py"]},
     {"pattern": "src/teams/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py", "TestYqsAxis.py"]},
     {"pattern": "src/teams/**/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py", "TestYqsAxis.py"]},

@@ -1,5 +1,7 @@
 """One bounded Echo Key challenge. Load Task through the OK-WW task runner."""
 
+import ctypes
+import importlib
 import json
 import math
 import os
@@ -15,21 +17,35 @@ from src.teams.loader import normalize_team, reload_live_tasks
 
 DEFAULT_REQUEST = Path(__file__).resolve().parents[2] / 'plans' / 'bench_request.json'
 DEFAULT_TEAM = ['Chisa', 'Suisui', 'YangYangSp']
+FLS_TEAM = ('Hiyuki', 'Lucilla', 'Suisui')
 KEY_PROMPT = re.compile(r'回音之钥|回音之玥|开启挑战|开始挑战')
 
 
 def load_request():
     path = Path(os.getenv('OKWW_BENCH_REQUEST') or DEFAULT_REQUEST)
-    req = {'expected_team': DEFAULT_TEAM, 'timeout_s': 260, 'profile': 'yanlan_tune'}
+    req = {'expected_team': DEFAULT_TEAM, 'timeout_s': 260}
     if path.exists():
         req.update(json.loads(path.read_text(encoding='utf-8-sig')))
     timeout = float(req['timeout_s'])
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError('timeout_s must be finite and positive')
-    if req['profile'] not in ('baseline', 'yanlan_tune'):
-        raise ValueError(f"Unknown profile {req['profile']!r}")
-    if normalize_team(req['expected_team']) == normalize_team(DEFAULT_TEAM):
+    team = normalize_team(req['expected_team'])
+    profiles = ('baseline',)
+    default_profile = 'baseline'
+    if team == tuple(DEFAULT_TEAM):
         req.setdefault('expected_variant', 'yqs-2yu1cang')
+        profiles = ('baseline', 'yanlan_tune')
+        default_profile = 'yanlan_tune'
+    elif team == FLS_TEAM:
+        import src.teams.fls_4r22ju.rotation as fls_rot
+
+        fls_rot = importlib.reload(fls_rot)
+        req.setdefault('expected_variant', 'fls-4r22ju')
+        profiles = tuple(fls_rot.PROFILES)
+        default_profile = 'sig_tune'
+    req.setdefault('profile', default_profile)
+    if req['profile'] not in profiles:
+        raise ValueError(f"Unknown profile {req['profile']!r}")
     return req
 
 
@@ -53,6 +69,25 @@ def parse_settlement(words):
         if re.fullmatch(r'\d+(?:\.\d+)?%', word):
             result['boss_hp'] = word
     return result
+
+
+def _ensure_foreground(task, wait_s=0.0):
+    try:
+        win = task.executor.interaction.hwnd_window
+        if win.is_foreground():
+            return True
+        hwnd = getattr(win, 'hwnd', 0)
+        if isinstance(hwnd, int) and hwnd > 0:
+            user32 = ctypes.windll.user32
+            user32.ShowWindow(hwnd, 9)
+            user32.SwitchToThisWindow(hwnd, True)
+            time.sleep(0.15)
+        deadline = time.monotonic() + max(0.0, float(wait_s))
+        while not win.is_foreground() and time.monotonic() < deadline:
+            time.sleep(0.2)
+        return bool(win.is_foreground())
+    except Exception:
+        return False
 
 
 class Task(BaseCombatTask):
@@ -125,9 +160,11 @@ class Task(BaseCombatTask):
     def _release(self):
         errors = []
         for char in self.chars or []:
-            if hasattr(char, 'release_attack'):
+            for name in ('release_all', 'release_attack'):
                 try:
-                    char.release_attack()
+                    release = getattr(char, name, None)
+                    if release is not None:
+                        release()
                 except Exception as exc:
                     errors.append(str(exc))
         for release, args in [(self.mouse_up, ())] + [(self.send_key_up, (k,)) for k in 'wasde']:
@@ -168,6 +205,10 @@ class Task(BaseCombatTask):
             reload_live_tasks(self.executor)
             self.load_chars()
             result['active_team'] = self._verify_party()
+            fg_wait = float(self.req.get('foreground_wait_s', 0.0) or 0.0)
+            fg_ready = bool(_ensure_foreground(self, wait_s=fg_wait))
+            if self.req.get('require_foreground') and not fg_ready:
+                raise RuntimeError('Game window is not in foreground (required for SendInput)')
             self._yqs2_deadline = time.monotonic() + float(self.req['timeout_s'])
             if not self.walk_until_f(time_out=14, raise_if_not_found=False, target_text=KEY_PROMPT):
                 raise RuntimeError('Echo Key prompt missing')
@@ -176,9 +217,21 @@ class Task(BaseCombatTask):
             if not self.wait_combat(target=True, time_out=25, raise_if_not_found=False):
                 raise RuntimeError('Challenge did not enter combat')
             result['combat_confirmed'] = True
+            result['foreground_before_combat'] = bool(_ensure_foreground(self))
             self.use_liberation = True
-            self._yqs2_summary_path = artifacts / 'yqs_2yu1cang_summary.json'
-            self._yqs2_profile = self.req['profile']
+            team = normalize_team(self.req.get('expected_team', DEFAULT_TEAM))
+            if team == tuple(DEFAULT_TEAM):
+                stem = 'yqs_2yu1cang'
+                self._yqs2_summary_path = artifacts / f'{stem}_summary.json'
+                self._yqs2_profile = self.req['profile']
+            elif team == FLS_TEAM:
+                stem = 'fls_4r22ju'
+                self._fls_summary_path = artifacts / f'{stem}_summary.json'
+                self._fls_profile = self.req['profile']
+            else:
+                stem = '_'.join(team).lower()
+            self._custom_team_profile = self.req['profile']
+            self._custom_team_summary_path = artifacts / f'{stem}_summary.json'
             self.load_chars()
             self._verify_party()
             self._fighting = True

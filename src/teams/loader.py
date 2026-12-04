@@ -47,6 +47,9 @@ CHARACTER_ALIASES = {
     "秧秧·玄灵": "YangYangSp",
     "千咲": "Chisa",
     "穗穗": "Suisui",
+    "绯雪": "Hiyuki",
+    "洛瑟菈": "Lucilla",
+    "洛瑟拉": "Lucilla",
 }
 
 _TEAM_CLASS_CACHE: dict[tuple[str, str], dict[str, type[BaseChar]]] = {}
