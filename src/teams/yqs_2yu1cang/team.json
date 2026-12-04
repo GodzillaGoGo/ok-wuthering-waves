@@ -1,0 +1,14 @@
+{
+  "name": "秧千穗 2羽1苍 4R",
+  "description": "楽山 v2.0.0 秧千穗轴，支持任意角色槽位。",
+  "author": "楽山",
+  "version": "1.0.0",
+  "team": "Chisa, Suisui, Yangyang: Xuanling",
+  "scenes": [
+    "矩阵",
+    "深塔",
+    "海墟下半"
+  ],
+  "difficulty": "椰果",
+  "code_mode": "import"
+}
