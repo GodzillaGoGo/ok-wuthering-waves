@@ -1,0 +1,13 @@
+{
+  "name": "Denia_Mornye_Qingxiao",
+  "description": "【场景】矩阵、深塔、海墟下半\n【难度】椰果\n\n【说明】\n清达莫5R5Z轴\n样本：01清01达11莫\n效率：清130达135莫270\n位置：一号位清霄 二号位达尼娅 三号位莫宁\n环境参考：2K分辨率下N卡4X插帧稳定在240帧，ping值在130左右\n实机已跑通，R2宝箱开，目前一次转火可以跑通，二次转火没有测试，成功情况未知。流程并不十分完美，但是尚可接受，主要为清霄R的CD未转好，暂时不知道如何解决。\n轴未设置保底，被肘即重开\n演示视频可以去B站搜本人昵称，用作参考\n\nBaseline v1.0.2 (modularized).\n",
+  "author": "楽山 (modularized)",
+  "version": "1.0.2",
+  "team": "Denia, Mornye, Qingxiao",
+  "scenes": [
+    "矩阵",
+    "深塔",
+    "海墟下半"
+  ],
+  "difficulty": "椰果"
+}

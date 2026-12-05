@@ -7,9 +7,13 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 import zipfile
 
+from ok import og
+from ok.core.events import communicate
+from ok.util.config import Config
+from ok_tasks.TeamRouterTask import TeamRouterTask
 from src.Labels import Labels
 from src.char.Carlotta import Carlotta as BuiltinCarlotta
 from src.char.CharFactory import char_dict
@@ -24,6 +28,7 @@ from src.teams.loader import (
     clear_team_cache,
     get_team_key,
     install_team_router,
+    is_team_router_enabled,
     list_imported_teams,
     load_team_classes,
     normalize_team,
@@ -31,6 +36,7 @@ from src.teams.loader import (
     set_active_team,
     set_team_router_enabled,
 )
+from src.teams.router_task import KEY_USE_CUSTOM_TEAMS
 from tools.import_team import import_team_source, remove_imported_team
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -130,6 +136,145 @@ class TestTeamImporterAndRouter(unittest.TestCase):
     def tearDown(self):
         set_team_router_enabled(True)
         clear_team_cache()
+
+    def _create_router(self, saved_config=None, *, no_executor=False):
+        config_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(Config, "config_folder", str(config_dir)))
+        self.enterContext(patch.object(BaseCombatTask, "load_chars", BaseCombatTask.load_chars))
+        config_path = config_dir / "TeamRouterTask.json"
+        if saved_config is not None:
+            config_path.write_text(json.dumps(saved_config), encoding="utf-8")
+        executor = Mock(scene=None, interaction=None)
+        executor.get_all_tasks.return_value = []
+        executor.global_config.get_config.return_value = {}
+        router = TeamRouterTask(executor, Mock())
+        if no_executor:
+            router._executor = None
+        self.addCleanup(router.on_destroy)
+        router.after_init()
+        return router, config_path
+
+    def _add_live_team(self, router):
+        root = Path(router.config.config_file).parent / "custom_teams"
+        result = import_team_source(REPO_ROOT / "src" / "teams" / "kzs", root=root)
+        task = BaseCombatTask(router.executor, Mock())
+        _make_builtin_party(task, [Labels.char_carlotta, Labels.char_shorekeeper, Labels.char_zhezhi])
+        router.executor.get_all_tasks.return_value = [task]
+
+        apply_team_char_classes(task)
+        self._assert_live_classes(task, custom=True)
+        return task, Path(result["target_dir"])
+
+    def _assert_router_state(self, router, config_path, enabled):
+        self.assertIs(router.enabled, enabled)
+        self.assertIs(router.config["_enabled"], enabled)
+        self.assertIs(router.config[KEY_USE_CUSTOM_TEAMS], enabled)
+        self.assertIs(is_team_router_enabled(), enabled)
+        saved = json.loads(config_path.read_text(encoding="utf-8"))
+        self.assertIs(saved["_enabled"], enabled)
+        self.assertIs(saved[KEY_USE_CUSTOM_TEAMS], enabled)
+        self.assertEqual(router.info["当前模式"], "已导入自定义队伍" if enabled else "OK-WW 默认队伍流程")
+        self.assertEqual(router.info["路由状态"], "已启用" if enabled else "已停用")
+
+    def _assert_live_classes(self, task, *, custom):
+        for char, builtin in zip(task.chars, (BuiltinCarlotta, BuiltinShoreKeeper, BuiltinZhezhi)):
+            if custom:
+                self.assertIsInstance(char, builtin)
+                self.assertIsNot(type(char), builtin)
+            else:
+                self.assertIs(type(char), builtin)
+
+    def test_router_initializes_default_and_reconciles_saved_switches(self):
+        for saved_config, enabled in (
+            (None, True),
+            ({"_enabled": False}, False),
+            ({"_enabled": True, KEY_USE_CUSTOM_TEAMS: False}, False),
+        ):
+            with self.subTest(saved_config=saved_config):
+                set_team_router_enabled(not enabled)
+                router, config_path = self._create_router(saved_config)
+                self._assert_router_state(router, config_path, enabled)
+                visible_keys = [key for key in router.config if not key.startswith("_")]
+                self.assertEqual(visible_keys[0], KEY_USE_CUSTOM_TEAMS)
+                with patch.object(router.config, "save_file") as save_file:
+                    router.on_create()
+                save_file.assert_not_called()
+
+    def test_settings_switch_refreshes_live_team_and_preserves_import(self):
+        router, config_path = self._create_router()
+        task, team_dir = self._add_live_team(router)
+        active_path = team_dir.parent / "active_teams.json"
+        active_selection = active_path.read_bytes()
+        event = Mock()
+        with communicate.task.subscribed(event):
+            router.config[KEY_USE_CUSTOM_TEAMS] = False
+            self._assert_router_state(router, config_path, False)
+            self._assert_live_classes(task, custom=False)
+            self.assertEqual(router.info["已导入队伍数"], 1)
+            self.assertEqual(router.info["当前激活队伍轴"], ["已暂停（使用 OK-WW 默认流程）"])
+            self.assertIn("刷新任务: 1", router.info["Log"])
+            self.assertTrue(team_dir.is_dir())
+            self.assertEqual(active_path.read_bytes(), active_selection)
+            router.config[KEY_USE_CUSTOM_TEAMS] = True
+
+        self._assert_router_state(router, config_path, True)
+        self._assert_live_classes(task, custom=True)
+        self.assertIn(team_dir.name, router.info["当前激活队伍轴"][0])
+        self.assertEqual(active_path.read_bytes(), active_selection)
+        self.assertEqual(event.call_args_list, [call(router), call(router)])
+
+    def test_trigger_switch_refreshes_live_team_without_interaction(self):
+        router, config_path = self._create_router()
+        task, _ = self._add_live_team(router)
+        self.assertIsNone(router.executor.interaction)
+        editor = Mock()
+        detail = Mock(task=router, form=Mock(config_widget_by_key={KEY_USE_CUSTOM_TEAMS: editor}))
+        window = Mock(tasks_page=Mock(detail=detail))
+        with patch.object(og, "main_window", window):
+            router.disable()
+            self._assert_router_state(router, config_path, False)
+            self._assert_live_classes(task, custom=False)
+            editor.update_value.assert_called()
+            editor.reset_mock()
+            router.enable()
+            editor.update_value.assert_called_once_with()
+        self._assert_router_state(router, config_path, True)
+        self._assert_live_classes(task, custom=True)
+        router.executor.enqueue_onetime_task.assert_not_called()
+
+    def test_trigger_switch_works_without_executor(self):
+        router, config_path = self._create_router(no_executor=True)
+        event = Mock()
+        with communicate.task.subscribed(event):
+            router.disable()
+            self._assert_router_state(router, config_path, False)
+            router.enable()
+            self._assert_router_state(router, config_path, True)
+        self.assertEqual(event.call_args_list, [call(router), call(router)])
+
+    def test_trigger_enable_calls_base_task_with_interaction(self):
+        router, config_path = self._create_router({"_enabled": False})
+        router.executor.interaction = Mock()
+        router.enable()
+        router.executor.interaction.on_run.assert_called_once_with()
+        router.executor.enqueue_onetime_task.assert_called_once_with(router)
+        self._assert_router_state(router, config_path, True)
+
+    def test_config_reset_restores_router_and_live_team(self):
+        router, config_path = self._create_router()
+        task, _ = self._add_live_team(router)
+        router.config[KEY_USE_CUSTOM_TEAMS] = False
+        self._assert_router_state(router, config_path, False)
+        self._assert_live_classes(task, custom=False)
+        reset = router.config.reset_to_default
+        router.on_create()
+        self.assertIs(router.config.reset_to_default, reset)
+        event = Mock()
+        with communicate.task.subscribed(event):
+            router.config.reset_to_default()
+        self._assert_router_state(router, config_path, True)
+        self._assert_live_classes(task, custom=True)
+        event.assert_called_once_with(router)
 
     def test_alias_and_slot_order_normalization(self):
         self.assertEqual(resolve_char_name("Shorekeeper"), "ShoreKeeper")

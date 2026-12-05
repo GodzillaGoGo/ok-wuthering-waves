@@ -18,6 +18,7 @@ from src.teams.loader import normalize_team, reload_live_tasks
 DEFAULT_REQUEST = Path(__file__).resolve().parents[2] / 'plans' / 'bench_request.json'
 DEFAULT_TEAM = ['Chisa', 'Suisui', 'YangYangSp']
 FLS_TEAM = ('Hiyuki', 'Lucilla', 'Suisui')
+QDM_TEAM = ('Denia', 'Mornye', 'Qingxiao')
 KEY_PROMPT = re.compile(r'回音之钥|回音之玥|开启挑战|开始挑战')
 
 
@@ -43,6 +44,14 @@ def load_request():
         req.setdefault('expected_variant', 'fls-4r22ju')
         profiles = tuple(fls_rot.PROFILES)
         default_profile = 'sig_tune'
+    elif team == QDM_TEAM:
+        import src.teams.qdm_5r5z.macro_tables as qdm_tables
+        import src.teams.qdm_5r5z.rotation as qdm_rot
+
+        importlib.reload(qdm_tables)
+        qdm_rot = importlib.reload(qdm_rot)
+        req.setdefault('expected_variant', 'qdm-5r5z')
+        profiles = tuple(qdm_rot.PROFILES)
     req.setdefault('profile', default_profile)
     if req['profile'] not in profiles:
         raise ValueError(f"Unknown profile {req['profile']!r}")
@@ -71,11 +80,13 @@ def parse_settlement(words):
     return result
 
 
-def _ensure_foreground(task, wait_s=0.0):
+def _ensure_foreground(task, wait_s=0.0, activate=True):
     try:
         win = task.executor.interaction.hwnd_window
         if win.is_foreground():
             return True
+        if not activate:
+            return False
         hwnd = getattr(win, 'hwnd', 0)
         if isinstance(hwnd, int) and hwnd > 0:
             user32 = ctypes.windll.user32
@@ -206,9 +217,11 @@ class Task(BaseCombatTask):
             self.load_chars()
             result['active_team'] = self._verify_party()
             fg_wait = float(self.req.get('foreground_wait_s', 0.0) or 0.0)
-            fg_ready = bool(_ensure_foreground(self, wait_s=fg_wait))
-            if self.req.get('require_foreground') and not fg_ready:
-                raise RuntimeError('Game window is not in foreground (required for SendInput)')
+            passive_foreground = self.req.get('require_foreground') is False and fg_wait <= 0
+            if not passive_foreground:
+                fg_ready = _ensure_foreground(self, wait_s=fg_wait)
+                if self.req.get('require_foreground') and not fg_ready:
+                    raise RuntimeError('Game window is not in foreground (required for SendInput)')
             self._yqs2_deadline = time.monotonic() + float(self.req['timeout_s'])
             if not self.walk_until_f(time_out=14, raise_if_not_found=False, target_text=KEY_PROMPT):
                 raise RuntimeError('Echo Key prompt missing')
@@ -217,7 +230,7 @@ class Task(BaseCombatTask):
             if not self.wait_combat(target=True, time_out=25, raise_if_not_found=False):
                 raise RuntimeError('Challenge did not enter combat')
             result['combat_confirmed'] = True
-            result['foreground_before_combat'] = bool(_ensure_foreground(self))
+            result['foreground_before_combat'] = _ensure_foreground(self, activate=not passive_foreground)
             self.use_liberation = True
             team = normalize_team(self.req.get('expected_team', DEFAULT_TEAM))
             if team == tuple(DEFAULT_TEAM):
@@ -228,6 +241,10 @@ class Task(BaseCombatTask):
                 stem = 'fls_4r22ju'
                 self._fls_summary_path = artifacts / f'{stem}_summary.json'
                 self._fls_profile = self.req['profile']
+            elif team == QDM_TEAM:
+                stem = 'qdm_5r5z'
+                self._qdm_summary_path = artifacts / f'{stem}_summary.json'
+                self._qdm_profile = self.req['profile']
             else:
                 stem = '_'.join(team).lower()
             self._custom_team_profile = self.req['profile']
