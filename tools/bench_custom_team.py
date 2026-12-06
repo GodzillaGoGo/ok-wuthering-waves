@@ -19,6 +19,7 @@ DEFAULT_REQUEST = Path(__file__).resolve().parents[2] / 'plans' / 'bench_request
 DEFAULT_TEAM = ['Chisa', 'Suisui', 'YangYangSp']
 FLS_TEAM = ('Hiyuki', 'Lucilla', 'Suisui')
 QDM_TEAM = ('Denia', 'Mornye', 'Qingxiao')
+CSV_TEAM = ('Camellya', 'Sanhua', 'Verina')
 KEY_PROMPT = re.compile(r'回音之钥|回音之玥|开启挑战|开始挑战')
 
 
@@ -52,6 +53,14 @@ def load_request():
         qdm_rot = importlib.reload(qdm_rot)
         req.setdefault('expected_variant', 'qdm-5r5z')
         profiles = tuple(qdm_rot.PROFILES)
+    elif team == CSV_TEAM:
+        import src.teams.csv_double_intro.profiles as csv_profiles
+
+        csv_profiles = importlib.reload(csv_profiles)
+
+        req.setdefault('expected_variant', 'csv-double-intro')
+        profiles = tuple(csv_profiles.PROFILES)
+        default_profile = 'matrix_tune'
     req.setdefault('profile', default_profile)
     if req['profile'] not in profiles:
         raise ValueError(f"Unknown profile {req['profile']!r}")
@@ -245,6 +254,10 @@ class Task(BaseCombatTask):
                 stem = 'qdm_5r5z'
                 self._qdm_summary_path = artifacts / f'{stem}_summary.json'
                 self._qdm_profile = self.req['profile']
+            elif team == CSV_TEAM:
+                stem = 'csv_double_intro'
+                self._csv_summary_path = artifacts / f'{stem}_summary.json'
+                self._csv_profile = self.req['profile']
             else:
                 stem = '_'.join(team).lower()
             self._custom_team_profile = self.req['profile']

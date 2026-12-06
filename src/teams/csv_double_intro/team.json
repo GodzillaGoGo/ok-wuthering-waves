@@ -1,0 +1,15 @@
+{
+  "name": "Camellya_Sanhua_Verina",
+  "description": "【场景】矩阵、深塔、海墟下半\n【难度】椰果\n\n【说明】\n01椿、6散华+1千古、1维里奈+1奇幻变奏\n在【实时触发】→【自动战斗】处不要开奶妈首发。\n循环轴：\n椿首发贪个e，然后散华erz，维里奈eqra打满协奏椿变奏入场。\n椿协奏打到一半换散华q，椿再变奏入场一日花+r，再打满输出。\n最后敬佩作者开发的工具和牛逼的代码，我都不知道我改的会不会反而负优化。\n",
+  "author": "cm&01椿、6散华+1千古、1维里奈+1奇幻变奏",
+  "version": "1.0.0",
+  "team": "Camellya, Sanhua, Verina",
+  "scenes": [
+    "矩阵",
+    "深塔",
+    "海墟下半"
+  ],
+  "difficulty": "椰果",
+  "code_mode": "import",
+  "builtin_fallback_roles": []
+}

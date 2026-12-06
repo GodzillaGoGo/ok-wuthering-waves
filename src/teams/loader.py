@@ -56,6 +56,10 @@ CHARACTER_ALIASES = {
     "达尼亚": "Denia",
     "达尼娅": "Denia",
     "莫宁": "Mornye",
+    "椿": "Camellya",
+    "散华": "Sanhua",
+    "维里奈": "Verina",
+    "维利奈": "Verina",
 }
 
 _TEAM_CLASS_CACHE: dict[tuple[str, str], dict[str, type[BaseChar]]] = {}
