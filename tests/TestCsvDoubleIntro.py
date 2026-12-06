@@ -50,7 +50,7 @@ class TestCsvDoubleIntro(unittest.TestCase):
             mouse_down=self.actions.down, mouse_up=self.actions.up,
             next_frame=self.actions.frame, find_one=self.actions.find,
             wait_until=self.actions.wait, in_team=Mock(return_value=(True, 2, 3)),
-            jump=self.actions.jump,
+            jump=self.actions.jump, _csv_profile='baseline',
         )
         self.cam = CAMELLYA.Camellya(self.task, 0, char_type=CharType.MAIN_DPS)
         self.san = SANHUA.Sanhua(self.task, 1, char_type=CharType.SUB_DPS)
@@ -410,12 +410,12 @@ class TestCsvDoubleIntro(unittest.TestCase):
             self.assertEqual(profiles.select_profile(self.task), 'baseline')
             del self.task._csv_profile
             with self.assertLogs(profiles.logger, 'WARNING') as logs:
-                self.assertEqual(profiles.select_profile(self.task), 'baseline')
+                self.assertEqual(profiles.select_profile(self.task), 'matrix_tune')
                 del self.task._custom_team_profile
-                self.assertEqual(profiles.select_profile(self.task), 'baseline')
+                self.assertEqual(profiles.select_profile(self.task), 'matrix_tune')
             self.assertIn('unknown_generic', logs.output[0])
             self.assertIn('unknown_env', logs.output[1])
-        self.assertEqual(profiles.select_profile(self.task), 'baseline')
+        self.assertEqual(profiles.select_profile(self.task), 'matrix_tune')
 
     def use_matrix(self):
         self.task._csv_profile = 'matrix_tune'

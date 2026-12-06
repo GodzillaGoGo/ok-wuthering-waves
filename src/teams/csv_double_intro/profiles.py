@@ -23,14 +23,17 @@ PROFILES = {
 logger = logging.getLogger(__name__)
 
 
+DEFAULT_PROFILE = 'matrix_tune'
+
+
 def select_profile(task):
     profile = (getattr(task, '_csv_profile', None)
                or getattr(task, '_custom_team_profile', None)
                or os.getenv('OKWW_CSV_PROFILE')
-               or 'baseline')
+               or DEFAULT_PROFILE)
     if profile not in PROFILES:
-        logger.warning('Unknown CSV profile %r, using baseline', profile)
-        return 'baseline'
+        logger.warning('Unknown CSV profile %r, using %s', profile, DEFAULT_PROFILE)
+        return DEFAULT_PROFILE
     return profile
 
 
