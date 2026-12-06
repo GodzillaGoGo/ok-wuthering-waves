@@ -1,0 +1,9 @@
+{
+  "name": "卡卡罗秧秧白芷 25s纯后台轮椅轴",
+  "description": "单核顺切：白芷 → 变奏秧秧 → 变奏卡卡罗 R 爆发 → 变奏白芷。支持任意槽位和首发，输入全程使用纯后台 PostMessage。",
+  "author": "OK-WW",
+  "version": "1.0.0",
+  "team": "Baizhi, Calcharo, Yangyang",
+  "code_mode": "import",
+  "builtin_fallback_roles": []
+}

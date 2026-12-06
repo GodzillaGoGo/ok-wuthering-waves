@@ -1,6 +1,6 @@
 {
   "suites": {
-    "baseline": ["TestRegressionInfrastructure.py", "TestTeamImporterAndRouter.py", "TestTeamFramework.py", "TestScoutTeamRefs.py", "TestYqsAxis.py", "TestYqs2Yu1Cang.py", "TestFls4R22Ju.py", "TestQdm5R5Z.py", "TestCsvDoubleIntro.py", "TestKzsMatrix.py"],
+    "baseline": ["TestRegressionInfrastructure.py", "TestTeamImporterAndRouter.py", "TestTeamFramework.py", "TestScoutTeamRefs.py", "TestYqsAxis.py", "TestYqs2Yu1Cang.py", "TestFls4R22Ju.py", "TestQdm5R5Z.py", "TestCsvDoubleIntro.py", "TestKzsMatrix.py", "TestCybWheelchair.py"],
     "vision": ["TestChar.py", "TestCombatCheck.py", "TestOCR.py", "TestCon.py", "TestForte.py", "TestCD.py", "TestFeatureSet.py"],
     "replay": ["TestTaskReplay.py"]
   },
@@ -11,7 +11,8 @@
     {"pattern": "src/teams/qdm_5r5z/*", "tests": ["TestQdm5R5Z.py"]},
     {"pattern": "src/teams/csv_double_intro/*", "tests": ["TestCsvDoubleIntro.py"]},
     {"pattern": "src/teams/kzs_matrix/*", "tests": ["TestKzsMatrix.py"]},
-    {"pattern": "tools/bench_custom_team.py", "tests": ["TestYqs2Yu1Cang.py", "TestFls4R22Ju.py", "TestQdm5R5Z.py", "TestCsvDoubleIntro.py", "TestKzsMatrix.py"]},
+    {"pattern": "src/teams/cyb_wheelchair/*", "tests": ["TestCybWheelchair.py"]},
+    {"pattern": "tools/bench_custom_team.py", "tests": ["TestYqs2Yu1Cang.py", "TestFls4R22Ju.py", "TestQdm5R5Z.py", "TestCsvDoubleIntro.py", "TestKzsMatrix.py", "TestCybWheelchair.py"]},
     {"pattern": "src/char/*", "tests": ["TestChar.py", "TestCombatCheck.py", "TestCon.py", "TestForte.py"]},
     {"pattern": "src/teams/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py", "TestYqsAxis.py"]},
     {"pattern": "src/teams/**/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py", "TestYqsAxis.py"]},
