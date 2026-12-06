@@ -20,6 +20,7 @@ DEFAULT_TEAM = ['Chisa', 'Suisui', 'YangYangSp']
 FLS_TEAM = ('Hiyuki', 'Lucilla', 'Suisui')
 QDM_TEAM = ('Denia', 'Mornye', 'Qingxiao')
 CSV_TEAM = ('Camellya', 'Sanhua', 'Verina')
+KZS_TEAM = ('Carlotta', 'ShoreKeeper', 'Zhezhi')
 KEY_PROMPT = re.compile(r'回音之钥|回音之玥|开启挑战|开始挑战')
 
 
@@ -61,6 +62,13 @@ def load_request():
         req.setdefault('expected_variant', 'csv-double-intro')
         profiles = tuple(csv_profiles.PROFILES)
         default_profile = 'matrix_tune'
+    elif team == KZS_TEAM:
+        import src.teams.kzs_matrix.profiles as kzs_profiles
+
+        kzs_profiles = importlib.reload(kzs_profiles)
+        req.setdefault('expected_variant', 'kzs-matrix')
+        profiles = tuple(kzs_profiles.PROFILES)
+        default_profile = kzs_profiles.DEFAULT_PROFILE
     req.setdefault('profile', default_profile)
     if req['profile'] not in profiles:
         raise ValueError(f"Unknown profile {req['profile']!r}")
@@ -258,6 +266,10 @@ class Task(BaseCombatTask):
                 stem = 'csv_double_intro'
                 self._csv_summary_path = artifacts / f'{stem}_summary.json'
                 self._csv_profile = self.req['profile']
+            elif team == KZS_TEAM:
+                stem = 'kzs_matrix'
+                self._kzs_summary_path = artifacts / f'{stem}_summary.json'
+                self._kzs_profile = self.req['profile']
             else:
                 stem = '_'.join(team).lower()
             self._custom_team_profile = self.req['profile']
