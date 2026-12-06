@@ -1,0 +1,19 @@
+{
+  "name": "FKW Lshan-Verina (Phrolova-Cantarella-Verina)",
+  "description": "Lshan Phrolova and Cantarella rotation with Verina, using background PostMessage input.",
+  "author": "OK-WW",
+  "version": "2.0.0",
+  "team": "Cantarella, Phrolova, Verina",
+  "characters": [
+    "Cantarella",
+    "Phrolova",
+    "Verina"
+  ],
+  "files": {
+    "Cantarella": "Cantarella.py",
+    "Phrolova": "Phrolova.py",
+    "Verina": "Verina.py"
+  },
+  "code_mode": "import",
+  "builtin_fallback_roles": []
+}
