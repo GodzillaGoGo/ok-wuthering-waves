@@ -1,0 +1,11 @@
+{
+  "name": "KXF Lshan 4R2 (Cartethyia-Ciaccona-Rover)",
+  "description": "Lshan Cartethyia double-plunge 4R2 rotation with Ciaccona and Aero Rover, using background PostMessage input.",
+  "author": "OK-WW",
+  "version": "1.0.0",
+  "team": "Cartethyia, Ciaccona, Rover",
+  "characters": ["Cartethyia", "Ciaccona", "Rover"],
+  "files": {"Cartethyia": "Cartethyia.py", "Ciaccona": "Ciaccona.py", "Rover": "Rover.py"},
+  "code_mode": "import",
+  "builtin_fallback_roles": []
+}
