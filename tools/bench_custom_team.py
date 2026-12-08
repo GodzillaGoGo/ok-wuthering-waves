@@ -24,6 +24,7 @@ KZS_TEAM = ('Carlotta', 'ShoreKeeper', 'Zhezhi')
 CYB_TEAM = ('Baizhi', 'Calcharo', 'Yangyang')
 FKW_TEAM = ('Cantarella', 'Phrolova', 'Verina')
 KXF_TEAM = ('Cartethyia', 'Ciaccona', 'Rover')
+ALM_TEAM = ('Aemeath', 'Linnai', 'Mornye')
 KEY_PROMPT = re.compile(r'回音之钥|回音之玥|开启挑战|开始挑战')
 
 
@@ -93,6 +94,16 @@ def load_request():
         req.setdefault('expected_variant', 'kxf-4r2')
         profiles = tuple(kxf_profiles.PROFILES)
         default_profile = kxf_profiles.DEFAULT_PROFILE
+    elif team == ALM_TEAM:
+        if req.get('expected_variant') == 'alm-lshan-5r2':
+            import src.teams.alm_lshan_5r2.profiles as alm_profiles
+        else:
+            import src.teams.alm_fengmian.profiles as alm_profiles
+
+        alm_profiles = importlib.reload(alm_profiles)
+        req.setdefault('expected_variant', 'alm-fengmian')
+        profiles = tuple(alm_profiles.PROFILES)
+        default_profile = alm_profiles.DEFAULT_PROFILE
     req.setdefault('profile', default_profile)
     if req['profile'] not in profiles:
         raise ValueError(f"Unknown profile {req['profile']!r}")
@@ -306,6 +317,14 @@ class Task(BaseCombatTask):
                 stem = 'kxf_4r2'
                 self._kxf_summary_path = artifacts / f'{stem}_summary.json'
                 self._kxf_profile = self.req['profile']
+            elif team == ALM_TEAM and self.req.get('expected_variant') == 'alm-lshan-5r2':
+                stem = 'alm_lshan_5r2'
+                self._alm_lshan_summary_path = artifacts / f'{stem}_summary.json'
+                self._alm_lshan_profile = self.req['profile']
+            elif team == ALM_TEAM:
+                stem = 'alm_fengmian'
+                self._alm_summary_path = artifacts / f'{stem}_summary.json'
+                self._alm_profile = self.req['profile']
             else:
                 stem = '_'.join(team).lower()
             self._custom_team_profile = self.req['profile']

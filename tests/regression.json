@@ -1,6 +1,6 @@
 {
   "suites": {
-    "baseline": ["TestRegressionInfrastructure.py", "TestTeamImporterAndRouter.py", "TestTeamFramework.py", "TestScoutTeamRefs.py", "TestYqsAxis.py", "TestYqs2Yu1Cang.py", "TestFls4R22Ju.py", "TestQdm5R5Z.py", "TestCsvDoubleIntro.py", "TestKzsMatrix.py", "TestCybWheelchair.py", "TestFkwWheelchair.py", "TestKxf4R2.py"],
+    "baseline": ["TestRegressionInfrastructure.py", "TestTeamImporterAndRouter.py", "TestTeamFramework.py", "TestScoutTeamRefs.py", "TestYqsAxis.py", "TestYqs2Yu1Cang.py", "TestFls4R22Ju.py", "TestQdm5R5Z.py", "TestCsvDoubleIntro.py", "TestKzsMatrix.py", "TestCybWheelchair.py", "TestFkwWheelchair.py", "TestKxf4R2.py", "TestAlmFengmian.py", "TestAlmLshan5R2.py"],
     "vision": ["TestChar.py", "TestCombatCheck.py", "TestOCR.py", "TestCon.py", "TestForte.py", "TestCD.py", "TestFeatureSet.py"],
     "replay": ["TestTaskReplay.py"]
   },
@@ -14,7 +14,9 @@
     {"pattern": "src/teams/cyb_wheelchair/*", "tests": ["TestCybWheelchair.py"]},
     {"pattern": "src/teams/fkw_wheelchair/*", "tests": ["TestFkwWheelchair.py"]},
     {"pattern": "src/teams/kxf_4r2/*", "tests": ["TestKxf4R2.py"]},
-    {"pattern": "tools/bench_custom_team.py", "tests": ["TestYqs2Yu1Cang.py", "TestFls4R22Ju.py", "TestQdm5R5Z.py", "TestCsvDoubleIntro.py", "TestKzsMatrix.py", "TestCybWheelchair.py", "TestFkwWheelchair.py", "TestKxf4R2.py"]},
+    {"pattern": "src/teams/alm_fengmian/*", "tests": ["TestAlmFengmian.py"]},
+    {"pattern": "src/teams/alm_lshan_5r2/*", "tests": ["TestAlmLshan5R2.py"]},
+    {"pattern": "tools/bench_custom_team.py", "tests": ["TestYqs2Yu1Cang.py", "TestFls4R22Ju.py", "TestQdm5R5Z.py", "TestCsvDoubleIntro.py", "TestKzsMatrix.py", "TestCybWheelchair.py", "TestFkwWheelchair.py", "TestKxf4R2.py", "TestAlmFengmian.py", "TestAlmLshan5R2.py"]},
     {"pattern": "src/char/*", "tests": ["TestChar.py", "TestCombatCheck.py", "TestCon.py", "TestForte.py"]},
     {"pattern": "src/teams/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py", "TestYqsAxis.py"]},
     {"pattern": "src/teams/**/*", "tests": ["TestTeamFramework.py", "TestTeamImporterAndRouter.py", "TestScoutTeamRefs.py", "TestYqsAxis.py"]},

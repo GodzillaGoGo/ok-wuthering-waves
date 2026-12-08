@@ -1,0 +1,25 @@
+{
+  "name": "Aemeath_Lynae_Mornye",
+  "description": "【场景】矩阵、深塔、海墟下半\n【难度】椰果\n\n【说明】\n爱琳莫5R2（1链及以上爱弥斯限定）\n样本：61爱 00琳 11莫\n共效：爱弥斯128 琳奈142 莫宁290（共效仅为参考）\n位置：一号位莫宁 二号位琳奈 三号位 爱弥斯\n实机已通过，复现难度高，转火次数多复现难度继续加大，最好分辨率在2K/1K下，保证游戏ping值稳定且不卡，游戏内插帧开关关闭可以稳定120帧及以上（可以开启N卡插帧），优化了重启流程，现在流程错误可以马上关闭自动战斗开关再开启，重置启动流程。建议宝箱开，或者大体型boss开，避免琳奈协奏能量吃不满。\n",
+  "author": "楽山",
+  "version": "2.0.0",
+  "team": "Aemeath, Linnai, Mornye",
+  "scenes": [
+    "矩阵",
+    "深塔",
+    "海墟下半"
+  ],
+  "difficulty": "椰果",
+  "characters": [
+    "Aemeath",
+    "Linnai",
+    "Mornye"
+  ],
+  "files": {
+    "Aemeath": "Aemeath.py",
+    "Linnai": "Linnai.py",
+    "Mornye": "Mornye.py"
+  },
+  "code_mode": "import",
+  "builtin_fallback_roles": []
+}
